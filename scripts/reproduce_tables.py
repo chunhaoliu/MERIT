@@ -165,6 +165,15 @@ def change_cells(c):
     return [signed(c["change"])] + [signed(v) for v in c["ci95"]]
 
 
+@lru_cache(maxsize=None)
+def report_time_kf(site):
+    folder = ROOT / "results/kf_timestamp"
+    selected = json.loads((folder / "selection.json").read_text(encoding="utf-8"))[site]["selected"]
+    name = f"KF-CV (report times) q={selected['q']:g} r={selected['r']:g}"
+    with np.load(folder / f"{site}_test_errors.npz") as z:
+        return name, z["errors"]
+
+
 def main_table(site, bootstrap=False):
     out = {}
     for display in PREDICTORS:
@@ -195,6 +204,17 @@ def main_table(site, bootstrap=False):
                 e, _, _ = errors("kagc_eval_test"); cells.append(q(np.percentile(e[name].mean(1),95),0))
             cells.append("--")
         refs[name]=cells
+    name, e = report_time_kf(site)
+    _, day, strict = errors("raw_eval_test_final" if site == "kbtp" else "kagc_eval_test")
+    all_windows = np.ones(len(day), bool)
+    cells = []
+    for mask in (strict, all_windows) if site == "kbtp" else (all_windows,):
+        subset_errors = e[mask]
+        cells += [q(subset_errors.mean()), q(subset_errors[:, -1].mean())]
+        if site == "kagc":
+            cells.append(q(np.percentile(subset_errors.mean(1), 95), 0))
+        cells.append("--")
+    refs[name] = cells
     return {**refs, **out}
 
 
@@ -221,10 +241,19 @@ def components():
 
 
 def confidence_intervals(bootstrap=False):
+    from merit.statistics import compare, compare_p95
+
     out = {}
     for label, (study, target, baseline, subset) in CI_SPECS.items():
         cells = change_cells(comparison(study, target, baseline, subset, bootstrap))
         out[label] = cells[1:] if label in ("local ages KAGC", "age input KAGC") else cells
+    e, day, strict = errors("raw_eval_test_final")
+    _, kf = report_time_kf("kbtp")
+    out["report-time KF KBTP strict"] = change_cells(compare(e["merit direct"], kf, day, strict))
+    e, day, _ = errors("kagc_eval_test")
+    _, kf = report_time_kf("kagc")
+    out["report-time KF KAGC"] = change_cells(compare(e["merit direct"], kf, day, np.ones(len(day), bool)))
+    out["P95 report-time KF"] = change_cells(compare_p95(e["merit direct"], kf, day))
     return out
 
 
@@ -361,9 +390,11 @@ def main():
     a = parser.parse_args()
     computed = recompute(a.bootstrap)
     expected = json.loads((ROOT / "results/paper_tables.json").read_text(encoding="utf-8"))
+    if set(computed) != set(expected):
+        raise ValueError("Table mismatch")
     total = mismatches = 0
     for table, rows in expected.items():
-        if set(computed[table]) != set(rows):
+        if not rows.keys() <= computed[table].keys():
             raise ValueError(f"Row mismatch in table {table}")
         for label, cells in rows.items():
             got = computed[table][label]
@@ -375,6 +406,10 @@ def main():
                     mismatches += 1
                     print(f"{table} | {label} | column {i + 1} got {value!r}, paper {printed!r}")
     print(f"{total - mismatches} of {total} printed cells reproduced")
+    for table, rows in computed.items():
+        for label, cells in rows.items():
+            if label not in expected[table]:
+                print(" | ".join([table, label, *cells]))
     return int(mismatches != 0)
 
 

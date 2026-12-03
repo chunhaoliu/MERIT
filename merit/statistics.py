@@ -18,6 +18,35 @@ def kf_cv_forecast(history, process_std, measurement_std, horizon=30):
     return state[:, None, :2] + state[:, None, 2:] * steps
 
 
+def kf_ts_forecast(history, age, process_std, measurement_std, horizon=30):
+    """Update at changed positions' source times, then forecast from the end of the history."""
+    identity = np.eye(4)
+    h = np.eye(2, 4)
+    r = np.eye(2) * measurement_std ** 2
+    state = np.concatenate([history[:, 0], np.zeros((len(history), 2))], axis=1)
+    p = np.tile(np.diag([measurement_std ** 2] * 2 + [100. ** 2] * 2), (len(history), 1, 1))
+    age = np.asarray(age, dtype=float)
+    previous = -age[:, 0]
+    for t in range(1, history.shape[1]):
+        changed = np.any(history[:, t] != history[:, t - 1], axis=1)
+        tau = t - age[changed, t]
+        dt = np.maximum(tau - previous[changed], 1e-3)
+        f = np.tile(identity, (len(dt), 1, 1))
+        f[:, 0, 2] = f[:, 1, 3] = dt
+        g = np.zeros((len(dt), 4, 2))
+        g[:, 0, 0] = g[:, 1, 1] = dt * dt / 2
+        g[:, 2, 0] = g[:, 3, 1] = dt
+        s = f @ state[changed, :, None]
+        cov = f @ p[changed] @ f.swapaxes(1, 2) + g @ g.swapaxes(1, 2) * process_std ** 2
+        gain = cov @ h.T @ np.linalg.inv(h @ cov @ h.T + r)
+        state[changed] = (s + gain @ (history[changed, t, :, None] - h @ s))[:, :, 0]
+        p[changed] = (identity - gain @ h) @ cov
+        previous[changed] = tau
+    lead = history.shape[1] - 1 - previous
+    steps = lead[:, None] + np.arange(1, horizon + 1)
+    return state[:, None, :2] + state[:, None, 2:] * steps[:, :, None]
+
+
 def summarize(errors, day, mask):
     days = np.unique(day[mask])
     return dict(ADE=float(errors[mask].mean()), FDE=float(errors[mask][:, -1].mean()),

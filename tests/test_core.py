@@ -16,7 +16,7 @@ from merit.kagc import convert
 from merit.losses import forecast_loss
 from merit.raw import bounded_reference, build_frame
 from merit.replay import inject_adsb_noise
-from merit.statistics import compare, kf_cv_forecast
+from merit.statistics import compare, kf_cv_forecast, kf_ts_forecast
 from merit.training import ObservationReplay, bernoulli_ages
 from merit.windows import RECIPE
 from scripts.reproduce_tables import recompute
@@ -167,6 +167,12 @@ class DataAndStatistics(unittest.TestCase):
         velocity = forecast[:, 1] - forecast[:, 0]
         np.testing.assert_allclose(forecast[:, 0] - velocity, filtered[:, -1].numpy(), rtol=1e-10, atol=1e-10)
 
+    def test_report_time_kf_matches_per_second_kf_for_fresh_reports(self):
+        history = np.random.default_rng(0).normal(size=(3, 60, 2))
+        age = np.zeros(history.shape[:2])
+        np.testing.assert_allclose(kf_ts_forecast(history, age, 8, 15), kf_cv_forecast(history, 8, 15),
+                                   rtol=0, atol=1e-9)
+
     def test_bootstrap_is_deterministic(self):
         days = np.repeat(["d1", "d2", "d3"], 3)
         b = np.arange(1., 28.).reshape(9, 3)
@@ -200,6 +206,13 @@ class DataAndStatistics(unittest.TestCase):
     def test_all_printed_cells(self):
         expected = json.loads((ROOT / "results/paper_tables.json").read_text(encoding="utf-8"))
         self.assertEqual(sum(len(cells) for rows in expected.values() for cells in rows.values()), 501)
+        expected["IV"]["KF-CV (report times) q=32 r=60"] = ["200.5", "474.4", "--", "184.0", "446.4", "--"]
+        expected["V"]["KF-CV (report times) q=0.125 r=15"] = ["178.6", "317.5", "716", "--"]
+        expected["CI"].update({
+            "report-time KF KBTP strict": ["-39.9", "-43.4", "-36.4"],
+            "report-time KF KAGC": ["+18.1", "+0.6", "+36.8"],
+            "P95 report-time KF": ["-2.8", "-24.9", "+27.5"],
+        })
         self.assertEqual(recompute(), expected)
         self.assertEqual(recompute(bootstrap=True), expected)
 

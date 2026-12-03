@@ -11,7 +11,7 @@ import torch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from merit.evaluation import predict
-from merit.statistics import compare, kf_cv_forecast, summarize
+from merit.statistics import compare, kf_cv_forecast, kf_ts_forecast, summarize
 
 
 def main():
@@ -27,6 +27,8 @@ def main():
     p.add_argument("--output", type=Path, default=Path("outputs/evaluate"))
     p.add_argument("--target", default="merit direct")
     p.add_argument("--kf", nargs=2, type=float)
+    p.add_argument("--kf-timestamp", nargs=2, type=float, metavar=("Q", "R"),
+                   help="add KF-CV with updates at report source times")
     p.add_argument("--smooth-reference", type=int, default=0)
     p.add_argument("--rtol", type=float, default=1e-6)
     a = p.parse_args()
@@ -63,6 +65,11 @@ def main():
     if a.kf:
         name = f"KF-CV q={a.kf[0]:g} r={a.kf[1]:g}"
         errors_by_name[name] = [np.linalg.norm(kf_cv_forecast(history, *a.kf) - reference, axis=-1)]
+    if a.kf_timestamp:
+        q, r = a.kf_timestamp
+        name = f"KF-CV (report times) q={q:g} r={r:g}"
+        prediction = kf_ts_forecast(history, data["changed_position_age_s"], q, r)
+        errors_by_name[name] = [np.linalg.norm(prediction - reference, axis=-1)]
     for group in a.groups:
         for row in a.rows:
             name = f"{group} {row}"

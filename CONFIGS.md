@@ -139,6 +139,11 @@ at KAGC. Filter-then-predict chooses (8,15) on KBTP from q in {1,2,4,8}, r in {1
 that setting unchanged. The front end is a causal linear operator built in float64 and applied at input dtype.
 Age input adds the seventh channel, preserving six-channel targets and giving zero ages to clean batches.
 
+KF-CV (report times) uses variable time steps and updates when the displayed position changes, at the
+display time minus its changed-position age. It propagates the last updated state to the history endpoint
+and forecasts 1–30 s ahead. Validation ADE selected (q, r) = (32, 60) on KBTP strict-unseen windows and
+(0.125, 15) on all KAGC windows. The full grid is in `results/kf_timestamp/selection.json`.
+
 ADE/FDE are horizontal Euclidean distances in meters. Means and sample SDs are over seeds. P95 first averages
 each window's errors across seeds, then takes the 95th percentile of window ADE. Relative-change CIs use
 2,000 day-cluster resamples, seed 0. P95 relative-change CIs resample days in the same way (`compare_p95`). Wilcoxon uses paired, seed-averaged window errors, without multiplicity

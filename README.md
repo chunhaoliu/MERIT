@@ -25,7 +25,7 @@ Baseline configurations and the evaluation protocol are in `CONFIGS.md`.
 | `scripts/prepare_data.py` | rebuilds from public sources and checks container and array hashes |
 | `scripts/measure_error.py` | regenerates measurement summaries, the pool, recovery checks, influence data, log time-stamp statistics and Table I CIs |
 | `scripts/train.py` | paper training settings for all ten predictors and the training/input controls |
-| `scripts/evaluate.py` | released-checkpoint evaluation, CV/KF-CV, per-seed metric checks, day bootstrap and Wilcoxon |
+| `scripts/evaluate.py` | released-checkpoint evaluation, CV and KF-CV (1 Hz or report times), per-seed metric checks, day bootstrap and Wilcoxon |
 | `scripts/reproduce_tables.py` | source-data-free reproduction of the printed cells: Tables I-VI, paired CIs, and the validation, date-disjoint, timing, tail-error and figure results quoted in the text |
 | `scripts/draw_figures.py` | redraws Figures 2, 3 and 5 from bundled derived statistics and errors |
 | `checkpoints/` | 175 checkpoints, 457.8 MB, with settings, SHA-256 and reference metrics in `index.json` |
@@ -79,8 +79,8 @@ logs. The original extracted KAGC inputs were unavailable for a full conversion 
 
 ```bash
 python scripts/evaluate.py --data data --site kbtp --groups iso merit --rows direct --subsets strict_unseen --output outputs/kbtp
-python scripts/evaluate.py --data data --site kbtp --groups iso merit --rows direct projection gate_analytic patchtst transformer --kf 4 15 --output outputs/kbtp_all
-python scripts/evaluate.py --data data --site kagc --groups iso merit --rows direct projection gate_analytic patchtst transformer --kf 1 60 --output outputs/kagc
+python scripts/evaluate.py --data data --site kbtp --groups iso merit --rows direct projection gate_analytic patchtst transformer --kf 4 15 --kf-timestamp 32 60 --output outputs/kbtp_all
+python scripts/evaluate.py --data data --site kagc --groups iso merit --rows direct projection gate_analytic patchtst transformer --kf 1 60 --kf-timestamp 0.125 15 --output outputs/kagc
 python scripts/evaluate.py --data data --site kbtp --groups ftp_iso ftp_merit merit_age iso_stale_age --output outputs/input_controls
 python scripts/evaluate.py --data data --site kbtp --groups merit near0 matched_stale --output outputs/timing_controls
 python scripts/evaluate.py --data data --site kbtp --groups dd_iso dd_merit --target "dd_merit direct" --output outputs/date_disjoint
