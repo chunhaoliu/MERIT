@@ -188,14 +188,13 @@ def influence(out):
         ax = fig.add_axes([left / width, bottom / height, (width - left - right) / width, (height - bottom - top) / height])
         bins = data[key]["bins"]; x = np.array([b["median"] for b in bins]) * scale
         for comp, color, label in (("along", RESIDUAL, "Along-track"), ("cross", CROSS, "Cross-track")):
-            ax.plot(x, [b[f"{comp}_mad"]["value"] for b in bins], color=color, linewidth=1.1, label=label)
+            ax.plot(x, [b[f"{comp}_mad"]["value"] for b in bins], color=color, linewidth=1.1, label=label,
+                    marker="o", markersize=2.5)
         if letter == "b":
             k = np.median([b["along_mad"]["value"] / b["median"] for b in bins]); v = np.linspace(20, 100, 81)
             ax.plot(v, k * v, color=REF, linewidth=1.0, label=f"{k:.2f} s $\\times\\, v$")
             print("along MAD / speed", round(k, 3))
-        ax.set_yscale("log"); ax.set_ylim(1, 200)
-        ax.set_yticks([1, 5, 10, 50], labels=["1", "5", "10", "50"])
-        ax.yaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
+        ax.set_ylim(0, 30); ax.set_yticks([0, 10, 20, 30])
         ax.set_xlabel(xlabel); ax.set_ylabel("MAD (m)")
         ax.set_xlim(*((20, 100) if letter == "b" else (0, 22)))
         if letter == "a":
