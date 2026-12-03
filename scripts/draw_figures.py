@@ -147,10 +147,12 @@ def results(out):
     # (b) Second site: fraction of windows whose ADE exceeds a level, so the tail is visible.
     k = np.load(RESULTS / "kagc_eval_test/test_errors.npz")
     kn = list(k["names"]); ax = axes[1]
-    for n, label, color, lw in (([x for x in kn if x.startswith("KF-CV")][0], "KF-CV (local)", CROSS, 1.0),
-                                ("iso direct", "LSTM, isotropic", ISO, 1.0),
-                                ("merit direct", "LSTM, MERIT", MERIT, 1.3)):
-        v = np.sort(k["errors"][kn.index(n)].mean(1))
+    with np.load(RESULTS / "kf_timestamp/kagc_test_errors.npz") as f:
+        kf = f["errors"]  # report-time KF-CV, tuned on KAGC validation
+    for e, label, color, lw in ((kf, "KF-CV (local)", CROSS, 1.0),
+                                (k["errors"][kn.index("iso direct")], "LSTM, isotropic", ISO, 1.0),
+                                (k["errors"][kn.index("merit direct")], "LSTM, MERIT", MERIT, 1.3)):
+        v = np.sort(e.mean(1))
         ax.step(v, 1 - np.arange(len(v)) / len(v), where="post", color=color, linewidth=lw, label=label)
         print("kagc P95", label, round(float(np.percentile(v, 95))))
     ax.axhline(.05, color="#aaaaaa", linewidth=.4, linestyle="--")
