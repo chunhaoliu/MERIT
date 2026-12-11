@@ -174,6 +174,12 @@ def report_time_kf(site):
         return name, z["errors"]
 
 
+@lru_cache(maxsize=None)
+def imm_tracker(site):
+    with np.load(ROOT / f"results/imm/{site}_test_errors.npz") as z:
+        return "IMM", z["errors"]
+
+
 def main_table(site, bootstrap=False):
     out = {}
     for display in PREDICTORS:
@@ -204,17 +210,17 @@ def main_table(site, bootstrap=False):
                 e, _, _ = errors("kagc_eval_test"); cells.append(q(np.percentile(e[name].mean(1),95),0))
             cells.append("--")
         refs[name]=cells
-    name, e = report_time_kf(site)
     _, day, strict = errors("raw_eval_test_final" if site == "kbtp" else "kagc_eval_test")
     all_windows = np.ones(len(day), bool)
-    cells = []
-    for mask in (strict, all_windows) if site == "kbtp" else (all_windows,):
-        subset_errors = e[mask]
-        cells += [q(subset_errors.mean()), q(subset_errors[:, -1].mean())]
-        if site == "kagc":
-            cells.append(q(np.percentile(subset_errors.mean(1), 95), 0))
-        cells.append("--")
-    refs[name] = cells
+    for name, e in (report_time_kf(site), imm_tracker(site)):
+        cells = []
+        for mask in (strict, all_windows) if site == "kbtp" else (all_windows,):
+            subset_errors = e[mask]
+            cells += [q(subset_errors.mean()), q(subset_errors[:, -1].mean())]
+            if site == "kagc":
+                cells.append(q(np.percentile(subset_errors.mean(1), 95), 0))
+            cells.append("--")
+        refs[name] = cells
     return {**refs, **out}
 
 
@@ -250,7 +256,12 @@ def confidence_intervals(bootstrap=False):
     e, day, strict = errors("raw_eval_test_final")
     _, kf = report_time_kf("kbtp")
     out["report-time KF KBTP strict"] = change_cells(compare(e["merit direct"], kf, day, strict))
+    _, imm = imm_tracker("kbtp")
+    out["IMM KBTP strict"] = change_cells(compare(e["merit direct"], imm, day, strict))
+    out["IMM, isotropic, KBTP strict"] = change_cells(compare(e["iso direct"], imm, day, strict))
     e, day, _ = errors("kagc_eval_test")
+    _, imm = imm_tracker("kagc")
+    out["IMM KAGC"] = change_cells(compare(e["merit direct"], imm, day, np.ones(len(day), bool)))
     _, kf = report_time_kf("kagc")
     out["report-time KF KAGC"] = change_cells(compare(e["merit direct"], kf, day, np.ones(len(day), bool)))
     out["P95 report-time KF"] = change_cells(compare_p95(e["merit direct"], kf, day))

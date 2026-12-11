@@ -11,7 +11,7 @@ import torch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from merit.evaluation import predict
-from merit.statistics import compare, kf_cv_forecast, kf_ts_forecast, summarize
+from merit.statistics import compare, imm_forecast, kf_cv_forecast, kf_ts_forecast, summarize
 
 
 def main():
@@ -29,6 +29,8 @@ def main():
     p.add_argument("--kf", nargs=2, type=float)
     p.add_argument("--kf-timestamp", nargs=2, type=float, metavar=("Q", "R"),
                    help="add KF-CV with updates at report source times")
+    p.add_argument("--imm", nargs=5, type=float, metavar=("CV", "CT", "TURN", "R", "SOJOURN"),
+                   help="add the IMM tracker with updates at report source times")
     p.add_argument("--smooth-reference", type=int, default=0)
     p.add_argument("--rtol", type=float, default=1e-6)
     a = p.parse_args()
@@ -69,6 +71,10 @@ def main():
         q, r = a.kf_timestamp
         name = f"KF-CV (report times) q={q:g} r={r:g}"
         prediction = kf_ts_forecast(history, data["changed_position_age_s"], q, r)
+        errors_by_name[name] = [np.linalg.norm(prediction - reference, axis=-1)]
+    if a.imm:
+        name = "IMM " + " ".join(f"{v:g}" for v in a.imm)
+        prediction = imm_forecast(history, data["changed_position_age_s"], *a.imm)
         errors_by_name[name] = [np.linalg.norm(prediction - reference, axis=-1)]
     for group in a.groups:
         for row in a.rows:

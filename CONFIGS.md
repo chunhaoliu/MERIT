@@ -144,6 +144,12 @@ display time minus its changed-position age. It propagates the last updated stat
 and forecasts 1–30 s ahead. Validation ADE selected (q, r) = (32, 60) on KBTP strict-unseen windows and
 (0.125, 15) on all KAGC windows. The full grid is in `results/kf_timestamp/selection.json`.
 
+The IMM tracker combines constant velocity and coordinated turn (extended Kalman filter) at the same report times.
+Its settings are the process SDs of the two models in m/s^2, the turn-rate SD in rad/s^2, the position SD in m, and the
+mean sojourn time in s. Validation ADE over 12,018 settings selected (0.5, 0.5, 0.03, 5, 10) on KBTP strict-unseen
+windows and (0.25, 8, 0.1, 100, 3) on all KAGC windows (`results/imm/selection.json`). Reproduce the test rows with
+`scripts/evaluate.py --imm 0.5 0.5 0.03 5 10` and `--site kagc --imm 0.25 8 0.1 100 3`.
+
 ADE/FDE are horizontal Euclidean distances in meters. Means and sample SDs are over seeds. P95 first averages
 each window's errors across seeds, then takes the 95th percentile of window ADE. Relative-change CIs use
 2,000 day-cluster resamples, seed 0. P95 relative-change CIs resample days in the same way (`compare_p95`). Wilcoxon uses paired, seed-averaged window errors, without multiplicity

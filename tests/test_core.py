@@ -203,12 +203,25 @@ class DataAndStatistics(unittest.TestCase):
                 ade = np.linalg.norm(z[group + "_m"] - z["reference_m"], axis=-1).mean(1)
                 np.testing.assert_allclose(ade, z[group + "_ade_m"], rtol=0, atol=1e-12)
 
+    def test_imm_reduces_to_kalman_filter(self):
+        rng = np.random.default_rng(0)
+        history = np.cumsum(rng.normal(50, 5, (20, 60, 2)), axis=1)
+        age = rng.uniform(0, .5, (20, 60))
+        from merit import statistics
+        imm = statistics.imm_forecast(history, age, 2, 2, 0, 15, turn_prior=0)
+        np.testing.assert_allclose(imm, statistics.kf_ts_forecast(history, age, 2, 15), atol=1e-6)
+
     def test_all_printed_cells(self):
         expected = json.loads((ROOT / "results/paper_tables.json").read_text(encoding="utf-8"))
         self.assertEqual(sum(len(cells) for rows in expected.values() for cells in rows.values()), 501)
         expected["IV"]["KF-CV (report times) q=32 r=60"] = ["200.5", "474.4", "--", "184.0", "446.4", "--"]
         expected["V"]["KF-CV (report times) q=0.125 r=15"] = ["178.6", "317.5", "716", "--"]
+        expected["IV"]["IMM"] = ["141.6", "361.1", "--", "137.1", "358.3", "--"]
+        expected["V"]["IMM"] = ["172.1", "308.8", "663", "--"]
         expected["CI"].update({
+            "IMM KBTP strict": ["-14.8", "-20.2", "-9.6"],
+            "IMM, isotropic, KBTP strict": ["-3.6", "-8.9", "+2.4"],
+            "IMM KAGC": ["+22.6", "+0.6", "+45.4"],
             "report-time KF KBTP strict": ["-39.9", "-43.4", "-36.4"],
             "report-time KF KAGC": ["+18.1", "+0.6", "+36.8"],
             "P95 report-time KF": ["-2.8", "-24.9", "+27.5"],

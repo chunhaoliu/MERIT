@@ -1,0 +1,36 @@
+{
+  "model": "IMM of constant velocity and coordinated turn, updated at report source times",
+  "metric": "ADE_m",
+  "order": [
+    "cv_std",
+    "ct_std",
+    "turn_std",
+    "measurement_std",
+    "sojourn"
+  ],
+  "configurations": 12018,
+  "kbtp": {
+    "validation_subset": "strict_unseen",
+    "validation_windows": 903,
+    "selected": [
+      0.5,
+      0.5,
+      0.03,
+      5,
+      10.0
+    ],
+    "validation_ade_m": 133.69874982010333
+  },
+  "kagc": {
+    "validation_subset": "all",
+    "validation_windows": 184,
+    "selected": [
+      0.25,
+      8,
+      0.1,
+      100,
+      3.0
+    ],
+    "validation_ade_m": 270.506647302779
+  }
+}

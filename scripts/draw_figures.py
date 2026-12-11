@@ -1,4 +1,4 @@
-"""Recreate Figures 2, 3 and 5 of MERIT from the released derived statistics.
+"""Recreate Figures 2, 3, 5 and 6 of MERIT from the released derived statistics.
 
 Experimental panels are 2.30 by 1.82 inches with aligned physical plot areas.
 Insert PDFs without width/scale options and typeset panel captions with subfig.
@@ -138,7 +138,9 @@ def results(out):
     fig, axes = panel_row()
     ax = axes[0]; h = np.arange(1, 31)
     iso, mer = get("iso direct")[strict].mean(0), get("merit direct")[strict].mean(0)
-    for curve, label, color in ((iso, "LSTM, isotropic", ISO), (mer, "LSTM, MERIT", MERIT)):
+    with np.load(RESULTS / "imm/kbtp_test_errors.npz") as f:
+        track = f["errors"][strict].mean(0)  # report-time IMM, tuned on KBTP validation
+    for curve, label, color in ((track, "IMM", CROSS), (iso, "LSTM, isotropic", ISO), (mer, "LSTM, MERIT", MERIT)):
         ax.plot(h, curve, color=color, linewidth=1.3 if color == MERIT else 1.0, label=label)
     ax.set_xlabel("Prediction horizon (s)"); ax.set_ylabel("Displacement error (m)")
     ax.set_xticks([0, 10, 20, 30]); ax.set_xlim(0, 31); ax.set_ylim(0, None)
@@ -147,9 +149,9 @@ def results(out):
     # (b) Second site: fraction of windows whose ADE exceeds a level, so the tail is visible.
     k = np.load(RESULTS / "kagc_eval_test/test_errors.npz")
     kn = list(k["names"]); ax = axes[1]
-    with np.load(RESULTS / "kf_timestamp/kagc_test_errors.npz") as f:
-        kf = f["errors"]  # report-time KF-CV, tuned on KAGC validation
-    for e, label, color, lw in ((kf, "KF-CV (local)", CROSS, 1.0),
+    with np.load(RESULTS / "imm/kagc_test_errors.npz") as f:
+        imm = f["errors"]  # report-time IMM, tuned on KAGC validation
+    for e, label, color, lw in ((imm, "IMM (local)", CROSS, 1.0),
                                 (k["errors"][kn.index("iso direct")], "LSTM, isotropic", ISO, 1.0),
                                 (k["errors"][kn.index("merit direct")], "LSTM, MERIT", MERIT, 1.3)):
         v = np.sort(e.mean(1))
@@ -224,47 +226,35 @@ def influence(out):
 
 
 def cases(out):
-    """Strict-unseen windows (median-gain selection in the airborne stale decile): history age and horizon error."""
+    """Strict-unseen windows at the quartiles of the gain in the airborne stale decile: plan view of each forecast."""
     data = np.load(RESULTS / "figure_cases.npz")
-    case_meta = json.loads((RESULTS / "figure_cases.json").read_text())
-    case_windows = case_meta.get("window_indices", [None] * 3)
-    ref = data["reference_m"]
-    pred = {"Isotropic": data["iso_m"], "MERIT": data["merit_m"]}
-    age = data["changed_position_age_s"]
-    stale = data["mean_age_s"]
-    # Each panel: history axis (displayed-position age, t <= 0) beside horizon axis (error, t > 0).
-    width = 3 * EXPERIMENT_WIDTH + 2 * GUTTER; height = EXPERIMENT_HEIGHT
-    fig = plt.figure(figsize=(width, height))
-    left, hist_w, gap, fut_w = .38, .80, .06, .66
+    history, ref = data["history_m"], data["reference_m"]
+    paths = (("LSTM, isotropic", ISO, data["iso_m"]), ("LSTM, MERIT", MERIT, data["merit_m"]))
+    height, left, bottom, top = 1.28, .44, .35, .23
+    fig = plt.figure(figsize=(PAGE_WIDTH, height))
+    panel = (PAGE_WIDTH - 2 * GUTTER) / 3
+    size = (panel - left - .08, height - bottom - top)
     for i in range(3):
-        x0 = i * (EXPERIMENT_WIDTH + GUTTER) + left
-        ax_age = fig.add_axes([x0 / width, .35 / height, hist_w / width, 1.39 / height])
-        ax = fig.add_axes([(x0 + hist_w + gap) / width, .35 / height, fut_w / width, 1.39 / height])
-        ax_age.fill_between(np.arange(-59, 1), age[i], step="mid", color="#bdbdbd", linewidth=0)
-        ax_age.set_xlim(-60, 0); ax_age.set_xticks([-60, -40, -20, 0]); ax_age.set_ylim(0, 1.1 * max(1, age[i].max()))
-        ax_age.yaxis.set_major_locator(matplotlib.ticker.MaxNLocator(nbins=4, integer=True))
-        ax_age.set_ylabel("Displayed age (s)")
-        ax_age.set_xlabel("Time relative to prediction (s)")
-        ax_age.xaxis.set_label_coords((hist_w + gap + fut_w) / 2 / hist_w, -.11)
-        steps = np.arange(1, 31)
-        for k, color, ls in (("Isotropic", BLUE, "--"), ("MERIT", MERIT, "-")):
-            e = np.linalg.norm(pred[k][i] - ref[i], axis=-1)
-            ax.plot(steps, e, ls, color=color, linewidth=1.4 if k == "MERIT" else 1.0,
-                    label=k)
-        ax.set_xlim(0, 30); ax.set_xticks([10, 20, 30]); ax.set_ylim(0, None)
-        ax.tick_params(axis="y", labelleft=False, labelright=True)
-        ax.yaxis.set_label_position("right"); ax.set_ylabel("Displacement error (m)")
-        if i == 0:
-            ax.legend(loc="upper left", handlelength=1.6)
-        print(f"case {chr(97 + i)}: window {case_windows[i]}, mean age {stale[i]:.1f} s, max {age[i].max():.1f} s")
-    fig.canvas.draw()
-    for i, letter in enumerate("abc"):
-        for j, a in enumerate(fig.axes):
-            a.set_visible(j // 2 == i)
-        left = i * (EXPERIMENT_WIDTH + GUTTER)
-        save(fig, out, f"fig_cases_{letter}", Bbox.from_extents(left, 0, left + EXPERIMENT_WIDTH, height))
+        ax = fig.add_axes([(i * (panel + GUTTER) + left) / PAGE_WIDTH, bottom / height, size[0] / PAGE_WIDTH, size[1] / height])
+        # Turn the final 10-s displacement to the right; both axes keep one scale.
+        d = history[i, -1] - history[i, -11]; u = d / np.linalg.norm(d)
+        turn = np.array([[u[0], -u[1]], [u[1], u[0]]]) / 1e3
+        shown = [history[i, -21:] @ turn, ref[i] @ turn]
+        ax.plot(*shown[0].T, color=GREY, linewidth=.6, marker="o", markersize=2, label="Displayed history")
+        ax.plot(*shown[1].T, color="black", linewidth=1.3, label="Reference")
+        for label, color, path in paths:
+            shown.append(path[i] @ turn)
+            ax.plot(*shown[-1].T, color=color, linewidth=1.3 if color == MERIT else 1.0, label=label)
+            print(f"case {chr(97 + i)} {label}: ADE {np.linalg.norm(path[i] - ref[i], axis=-1).mean():.1f} m")
+        both = np.concatenate(shown); lo, hi = both.min(0), both.max(0); mid = (lo + hi) / 2
+        half = max((hi - lo)[0] / 2, (hi - lo)[1] / 2 * size[0] / size[1]) * 1.08
+        ax.set_xlim(mid[0] - half, mid[0] + half)
+        ax.set_ylim(mid[1] - half * size[1] / size[0], mid[1] + half * size[1] / size[0])
+        ax.yaxis.set_major_locator(matplotlib.ticker.MaxNLocator(nbins=3))
+        ax.set_xlabel("Along heading (km)"); ax.set_ylabel("Across (km)")
+    fig.legend(*ax.get_legend_handles_labels(), loc="upper center", ncol=4, frameon=False, borderaxespad=0, columnspacing=1.6)
+    save(fig, out, "fig_cases")
     plt.close(fig)
-
 
 
 def main():
@@ -275,7 +265,7 @@ def main():
     style()
     figures = {"error_structure": error_structure, "influence": influence,
                "results": results, "cases": cases}
-    selected = args.only or ("error_structure", "influence", "results")
+    selected = args.only or tuple(figures)
     for name, draw in figures.items():
         if name in selected:
             draw(args.output)

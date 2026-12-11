@@ -47,6 +47,85 @@ def kf_ts_forecast(history, age, process_std, measurement_std, horizon=30):
     return state[:, None, :2] + state[:, None, 2:] * steps[:, :, None]
 
 
+def imm_forecast(history, age, cv_std, ct_std, turn_std, measurement_std, sojourn=30., horizon=30, turn_prior=.1):
+    """Interacting multiple model of constant velocity and coordinated turn, updated at report source times.
+
+    State [x, y, vx, vy, w]; the turn model is an extended Kalman filter. Process SDs in m/s^2 (cv, ct) and rad/s^2
+    (turn). Switching probabilities follow the mean sojourn time and the update interval. The forecast is the
+    probability-weighted mean of the two model extrapolations.
+    """
+    n, eye = len(history), np.eye(5)
+    h, r = np.eye(2, 5), np.eye(2) * measurement_std ** 2
+    state = np.zeros((2, n, 5))
+    state[:, :, :2] = history[:, 0]
+    p = np.tile(np.diag([measurement_std ** 2] * 2 + [100. ** 2] * 2 + [turn_prior ** 2]), (2, n, 1, 1))
+    prob = np.full((2, n), .5)
+    age = np.asarray(age, dtype=float)
+    previous = -age[:, 0]
+
+    def move(x, dt, turn):
+        """Transition of the state and its Jacobian."""
+        f = np.tile(eye, (len(x), 1, 1))
+        vx, vy, w = x[:, 2], x[:, 3], x[:, 4] if turn else np.zeros(len(x))
+        a = w * dt
+        small = np.abs(a) < 1e-4
+        safe = np.where(small, 1., w)
+        s = np.where(small, dt, np.sin(a) / safe)
+        c = np.where(small, a * dt / 2, (1 - np.cos(a)) / safe)
+        cos, sin = np.cos(a), np.sin(a)
+        f[:, 0, 2], f[:, 0, 3], f[:, 1, 2], f[:, 1, 3] = s, -c, c, s
+        f[:, 2, 2], f[:, 2, 3], f[:, 3, 2], f[:, 3, 3] = cos, -sin, sin, cos
+        y = np.einsum("nij,nj->ni", f, x)
+        if turn:
+            ds = np.where(small, -a * dt * dt / 3, (dt * cos - s) / safe)
+            dc = np.where(small, dt * dt / 2, (dt * sin - c) / safe)
+            f[:, 0, 4], f[:, 1, 4] = ds * vx - dc * vy, dc * vx + ds * vy
+            f[:, 2, 4], f[:, 3, 4] = dt * (-sin * vx - cos * vy), dt * (cos * vx - sin * vy)
+        return y, f
+
+    for t in range(1, history.shape[1]):
+        k = np.flatnonzero(np.any(history[:, t] != history[:, t - 1], axis=1))
+        if not len(k):
+            continue
+        tau = t - age[k, t]
+        dt = np.maximum(tau - previous[k], 1e-3)
+        switch = .5 * (1 - np.exp(-2 * dt / sojourn))
+        x, cov, mu = state[:, k], p[:, k], prob[:, k]
+        # The straight model carries no turn rate, so it borrows the turn model's for mixing.
+        x[0, :, 4], cov[0, :, 4, :], cov[0, :, :, 4] = x[1, :, 4], 0, 0
+        cov[0, :, 4, 4] = cov[1, :, 4, 4]
+        joint = np.stack([[(1 - switch) * mu[0], switch * mu[0]], [switch * mu[1], (1 - switch) * mu[1]]])
+        prior = joint.sum(0)
+        weight = joint / prior
+        log = np.empty((2, len(k)))
+        for j, std in enumerate((cv_std, ct_std)):
+            mean = (weight[:, j, :, None] * x).sum(0)
+            d = x - mean
+            mixed = (weight[:, j, :, None, None] * (cov + d[..., None] * d[..., None, :])).sum(0)
+            g = np.zeros((len(k), 5, 3))
+            g[:, 0, 0] = g[:, 1, 1] = dt * dt / 2 * std
+            g[:, 2, 0] = g[:, 3, 1] = dt * std
+            g[:, 4, 2] = dt * turn_std
+            mean, f = move(mean, dt, j == 1)
+            mixed = f @ mixed @ f.swapaxes(1, 2) + g @ g.swapaxes(1, 2)
+            innovation = history[k, t] - mean[:, :2]
+            inverse = np.linalg.inv(mixed[:, :2, :2] + r)
+            gain = mixed[:, :, :2] @ inverse
+            log[j] = .5 * (np.linalg.slogdet(inverse)[1] - np.einsum("ni,nij,nj->n", innovation, inverse, innovation))
+            state[j, k] = mean + np.einsum("nij,nj->ni", gain, innovation)
+            a = eye - gain @ h
+            p[j, k] = a @ mixed @ a.swapaxes(1, 2) + gain @ r @ gain.swapaxes(1, 2)
+        log += np.log(prior)
+        prob[:, k] = np.exp(log - np.logaddexp(log[0], log[1]))
+        previous[k] = tau
+    lead = history.shape[1] - 1 - previous
+    out = np.empty((n, horizon, 2))
+    for step in range(horizon):
+        paths = [move(state[j], lead + step + 1, j == 1)[0][:, :2] for j in range(2)]
+        out[:, step] = prob[0, :, None] * paths[0] + prob[1, :, None] * paths[1]
+    return out
+
+
 def summarize(errors, day, mask):
     days = np.unique(day[mask])
     return dict(ADE=float(errors[mask].mean()), FDE=float(errors[mask][:, -1].mean()),
