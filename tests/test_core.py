@@ -211,6 +211,14 @@ class DataAndStatistics(unittest.TestCase):
         imm = statistics.imm_forecast(history, age, 2, 2, 0, 15, turn_prior=0)
         np.testing.assert_allclose(imm, statistics.kf_ts_forecast(history, age, 2, 15), atol=1e-6)
 
+    def test_realignment_recovers_constant_velocity(self):
+        from merit import statistics
+        t, source = np.arange(60.), np.arange(-1.3, 60, 1.7)
+        tau = source[np.searchsorted(source, t, side="right") - 1]
+        velocity = np.array([50., -20.])
+        out = statistics.realign_history((tau[:, None] * velocity)[None], (t - tau)[None])
+        np.testing.assert_allclose(out[0], t[:, None] * velocity, atol=1e-6)
+
     def test_all_printed_cells(self):
         expected = json.loads((ROOT / "results/paper_tables.json").read_text(encoding="utf-8"))
         self.assertEqual(sum(len(cells) for rows in expected.values() for cells in rows.values()), 501)
@@ -218,7 +226,17 @@ class DataAndStatistics(unittest.TestCase):
         expected["V"]["KF-CV (report times) q=0.125 r=15"] = ["178.6", "317.5", "716", "--"]
         expected["IV"]["IMM"] = ["141.6", "361.1", "--", "137.1", "358.3", "--"]
         expected["V"]["IMM"] = ["172.1", "308.8", "663", "--"]
+        expected["VI"].update({
+            "Isotropic + realignment": ["122.2", "96.3", "202.3", "657"],
+            "MERIT + realignment": ["120.1", "94.4", "218.5", "654"],
+        })
         expected["CI"].update({
+            "realignment, isotropic, KBTP strict": ["-10.4", "-13.5", "-8.0"],
+            "realignment, isotropic vs MERIT, KBTP strict": ["+1.4", "-0.7", "+3.0"],
+            "realignment, MERIT vs isotropic, KBTP strict": ["-1.8", "-3.0", "-0.6"],
+            "realignment, isotropic, KAGC": ["-20.2", "-37.1", "+9.0"],
+            "realignment, isotropic vs MERIT, KAGC": ["-4.1", "-23.5", "+28.9"],
+            "realignment, MERIT vs isotropic, KAGC": ["+8.0", "+2.0", "+19.6"],
             "IMM KBTP strict": ["-14.8", "-20.2", "-9.6"],
             "IMM, isotropic, KBTP strict": ["-3.6", "-8.9", "+2.4"],
             "IMM KAGC": ["+22.6", "+0.6", "+45.4"],

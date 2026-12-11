@@ -126,6 +126,23 @@ def imm_forecast(history, age, cv_std, ct_std, turn_std, measurement_std, sojour
     return out
 
 
+def realign_history(history, age):
+    """Place changed positions at their source times, interpolate to the 1-Hz grid, and extend at constant velocity."""
+    out, grid = np.array(history, dtype=float), np.arange(history.shape[1])
+    for i, window in enumerate(np.asarray(history, dtype=float)):
+        k = np.flatnonzero(np.r_[True, np.any(window[1:] != window[:-1], axis=1)])
+        tau = k - np.asarray(age[i], dtype=float)[k]
+        k, tau = k[np.r_[True, np.diff(tau) > 1e-3]], tau[np.r_[True, np.diff(tau) > 1e-3]]
+        if len(tau) < 2:
+            continue
+        p = window[k]
+        out[i] = np.stack([np.interp(grid, tau, p[:, c]) for c in (0, 1)], axis=1)
+        for late, a, b in ((grid > tau[-1], -1, -2), (grid < tau[0], 0, 1)):
+            velocity = (p[b] - p[a]) / (np.sign(tau[b] - tau[a]) * max(abs(tau[b] - tau[a]), .5))
+            out[i, late] = p[a] + velocity * (grid[late] - tau[a])[:, None]
+    return out
+
+
 def summarize(errors, day, mask):
     days = np.unique(day[mask])
     return dict(ADE=float(errors[mask].mean()), FDE=float(errors[mask][:, -1].mean()),

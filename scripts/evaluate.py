@@ -11,7 +11,7 @@ import torch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from merit.evaluation import predict
-from merit.statistics import compare, imm_forecast, kf_cv_forecast, kf_ts_forecast, summarize
+from merit.statistics import compare, imm_forecast, kf_cv_forecast, kf_ts_forecast, realign_history, summarize
 
 
 def main():
@@ -31,6 +31,8 @@ def main():
                    help="add KF-CV with updates at report source times")
     p.add_argument("--imm", nargs=5, type=float, metavar=("CV", "CT", "TURN", "R", "SOJOURN"),
                    help="add the IMM tracker with updates at report source times")
+    p.add_argument("--realign", action="store_true",
+                   help="rebuild each history from the report source times before the predictors")
     p.add_argument("--smooth-reference", type=int, default=0)
     p.add_argument("--rtol", type=float, default=1e-6)
     a = p.parse_args()
@@ -39,6 +41,8 @@ def main():
     data_root = a.data.resolve()
     if a.output.resolve().is_relative_to(data_root):
         raise ValueError("Evaluation output must be outside the input data directory")
+    if a.realign and (a.kf or a.kf_timestamp or a.imm):
+        raise ValueError("--realign applies to the learned predictors only")
     torch.set_num_threads(4)
     torch.backends.cudnn.deterministic = True
     filename = f"{a.split}.npz" if a.site == "kbtp" else f"kagc_{a.split}.npz"
@@ -57,6 +61,8 @@ def main():
     if a.smooth_reference:
         from scipy.signal import savgol_filter
         reference = savgol_filter(reference, a.smooth_reference, 2, axis=1, mode="interp")
+    if a.realign:
+        history = realign_history(history, data["changed_position_age_s"]).astype(history.dtype)
     entries = json.loads((ROOT / "checkpoints/index.json").read_text())
     report = {"site": a.site, "split": a.split, "rows": {}, "comparisons": {}, "checks": []}
     errors_by_name = {}
@@ -100,7 +106,7 @@ def main():
                 for subset, mask in masks.items():
                     observed = summarize(error, day, mask)
                     expected = entry["metrics"].get(key, {}).get(subset)
-                    if expected is None or a.smooth_reference:
+                    if expected is None or a.smooth_reference or a.realign:
                         continue
                     for metric in ("ADE", "FDE", "day_equal_ADE"):
                         relative = abs(observed[metric] / expected[metric] - 1)
@@ -126,7 +132,7 @@ def main():
                         train_overlap_fraction=data["train_overlap_fraction"],
                         mean_staleness_s=data["changed_position_age_s"].mean(1))
     print(f"Checked {len(report['checks'])} seed metrics. Maximum relative difference {max_relative_difference:.3g}")
-    return 0 if max_relative_difference <= a.rtol and report["checks"] else 1
+    return 0 if max_relative_difference <= a.rtol and (report["checks"] or a.realign) else 1
 
 
 if __name__ == "__main__":

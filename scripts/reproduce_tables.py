@@ -180,6 +180,12 @@ def imm_tracker(site):
         return "IMM", z["errors"]
 
 
+@lru_cache(maxsize=None)
+def realigned(site):
+    with np.load(ROOT / f"results/realign/{site}_test_errors.npz") as z:
+        return {name: z[name] for name in ("iso", "merit")}
+
+
 def main_table(site, bootstrap=False):
     out = {}
     for display in PREDICTORS:
@@ -243,6 +249,10 @@ def components():
         e, _, _ = errors(ka)
         out[label] = [metric(load(kb), bn, s, "ADE") for s in ("strict_unseen", "all")] + [
             metric(load(ka), an, "all", "ADE"), q(np.percentile(e[an].mean(1), 95), 0)]
+    _, _, strict = errors("raw_eval_test_final")
+    for label, name in (("Isotropic + realignment", "iso"), ("MERIT + realignment", "merit")):
+        kbtp, kagc = realigned("kbtp")[name], realigned("kagc")[name]
+        out[label] = [q(kbtp[strict].mean()), q(kbtp.mean()), q(kagc.mean()), q(np.percentile(kagc.mean(1), 95), 0)]
     return out
 
 
@@ -264,6 +274,14 @@ def confidence_intervals(bootstrap=False):
     out["IMM KAGC"] = change_cells(compare(e["merit direct"], imm, day, np.ones(len(day), bool)))
     _, kf = report_time_kf("kagc")
     out["report-time KF KAGC"] = change_cells(compare(e["merit direct"], kf, day, np.ones(len(day), bool)))
+    for site, study in (("KBTP strict", "raw_eval_test_final"), ("KAGC", "kagc_eval_test")):
+        e, day, strict = errors(study)
+        mask = strict if site == "KBTP strict" else np.ones(len(day), bool)
+        r = realigned(site.split()[0].lower())
+        for label, target, baseline in (("isotropic", r["iso"], e["iso direct"]), ("isotropic vs MERIT", r["iso"], e["merit direct"]),
+                                        ("MERIT vs isotropic", r["merit"], r["iso"])):
+            out[f"realignment, {label}, {site}"] = change_cells(compare(target, baseline, day, mask))
+    e, day, _ = errors("kagc_eval_test")
     out["P95 report-time KF"] = change_cells(compare_p95(e["merit direct"], kf, day))
     return out
 

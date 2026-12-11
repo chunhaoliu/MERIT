@@ -150,6 +150,10 @@ mean sojourn time in s. Validation ADE over 12,018 settings selected (0.5, 0.5, 
 windows and (0.25, 8, 0.1, 100, 3) on all KAGC windows (`results/imm/selection.json`). Reproduce the test rows with
 `scripts/evaluate.py --imm 0.5 0.5 0.03 5 10` and `--site kagc --imm 0.25 8 0.1 100 3`.
 
+Report-time realignment (`scripts/evaluate.py --realign`) places each changed position at its source time, interpolates to
+the 1-Hz grid, and extends the history at the velocity of the last two reports (interval floored at 0.5 s). It uses the
+released checkpoints without retraining; the test errors are in `results/realign/`.
+
 ADE/FDE are horizontal Euclidean distances in meters. Means and sample SDs are over seeds. P95 first averages
 each window's errors across seeds, then takes the 95th percentile of window ADE. Relative-change CIs use
 2,000 day-cluster resamples, seed 0. P95 relative-change CIs resample days in the same way (`compare_p95`). Wilcoxon uses paired, seed-averaged window errors, without multiplicity
