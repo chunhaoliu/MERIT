@@ -42,14 +42,14 @@
       "p12b",
       "p11"
     ],
-    "figure4_cases": "lower quartile, median and upper quartile of stale-decile improvement",
+    "figure4_cases": "lower quartile, median and upper quartile of the improvement over the IMM in turns of at least 45 deg",
     "modern_evaluation": "seq2seq conventional/MERIT at KBTP, CUDA, maximum relative difference 0"
   },
   "update_2026_11_12": {
     "source_commit": "40c748c",
     "added": "17 checkpoints (near0, matched_stale seeds 0/1, dd_iso, dd_merit), results/p8_*, merit/date_disjoint.json, text-quoted values in reproduce_tables.py"
   },
-  "figure_cases_sha256": "afa98ed0767f70d48bebad6f5baa8a71c630631b03db13603cc8055546879730",
+  "figure_cases_sha256": "b75a447d76e507c75502afaffbf6d45c8f967ab6075bfb0316822ea9731ba8a8",
   "update_2026_11_13": {
     "source_commit": "8b889e113b6e9c35075157b150715ce5a1af3c3a",
     "manuscript_sha256": "92d74576a4e7796bd920f26fe58f32683b825580769571631e42fbee62f6d329",
@@ -68,9 +68,9 @@
       "patchtst_r"
     ],
     "figure_case_windows": [
-      1211,
-      9363,
-      5
+      5790,
+      6180,
+      9393
     ]
   }
 }

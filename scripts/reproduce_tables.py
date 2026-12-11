@@ -244,6 +244,20 @@ STUDIES = {"factorial": ("factorial_kbtp", "factorial_kagc"), "raw": ("raw_eval_
            "realign": ("raw_eval_test_final", "kagc_eval_test")}
 
 
+def relative_to_trackers():
+    """ADE change of the MERIT-trained LSTM relative to each tracker: KBTP strict and all, KAGC all and moving."""
+    from merit.statistics import compare
+    out = {}
+    for site, study in (("kbtp", "raw_eval_test_final"), ("kagc", "kagc_eval_test")):
+        e, day, strict = errors(study)
+        all_windows = np.ones(len(day), bool)
+        masks = (strict, all_windows) if site == "kbtp" else (all_windows, motion(site)[0])
+        for label, x in (("CV", e["CV (last 5 s)"]), ("KF-CV", report_time_kf(site)[1]), ("IMM", imm_tracker(site)[1])):
+            out[f"MERIT LSTM vs {label}, {site.upper()}"] = [
+                cell for mask in masks for cell in change_cells(compare(e["merit direct"], x, day, mask))]
+    return out
+
+
 def relative_to_merit():
     """ADE of each observation model and remedy, with its change relative to MERIT: KBTP strict, KAGC, KAGC moving."""
     from merit.statistics import compare
@@ -420,8 +434,8 @@ def text_results():
     out["history-age gain"] = cells
     with np.load(ROOT / "results/figure_cases.npz") as cases:
         out["case mean ages"] = [q(v) for v in cases["changed_position_age_s"].mean(1)]
-        out["case ADE isotropic to MERIT"] = [q(np.linalg.norm(cases[g + "_m"][i] - cases["reference_m"][i], axis=-1).mean(), 0)
-                                              for i in range(3) for g in ("iso", "merit")]
+        out["case ADE IMM, isotropic, MERIT"] = [q(np.linalg.norm(cases[g + "_m"][i] - cases["reference_m"][i], axis=-1).mean(), 0)
+                                              for i in range(3) for g in ("imm", "iso", "merit")]
     e, _, _ = errors("kagc_eval_test")
     out["KAGC median window ADE"] = [q(np.median(e[g + " direct"].mean(1)), 0) for g in ("iso", "merit")]
     processed = json.loads((ROOT / "results/processed_test.json").read_text())
@@ -485,7 +499,7 @@ def text_results():
 def recompute(bootstrap=False):
     return {"I": measurement(), "II": uncertainty_budget(), "III": predictor_parameters(), "IV": main_table("kbtp", bootstrap),
             "V": main_table("kagc", bootstrap), "VI": components(), "CI": confidence_intervals(bootstrap),
-            "Text": {**text_results(), **motion_results(), **relative_to_merit()}}
+            "Text": {**text_results(), **motion_results(), **relative_to_merit(), **relative_to_trackers()}}
 
 
 def main():

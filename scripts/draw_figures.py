@@ -2,7 +2,7 @@
 
 Panels are drawn at their printed size with aligned physical plot areas.
 Insert PDFs without width/scale options and typeset panel captions with subfig.
-Cases reuse the original seed-42 selection rule without loading checkpoints.
+Cases follow the fixed seed-42 rule in results/figure_cases.json without loading checkpoints.
 """
 import argparse
 import json
@@ -22,8 +22,8 @@ BLUE, MERIT, GREY = "#0072B2", "#D55E00", "#777777"
 RESIDUAL = "#C00000"  # position residuals; blue is reserved for report timing
 ISO, CROSS = "#7E2F8E", "#009E73"  # solid lines, separated by color
 TIMING2 = "#56B4E9"  # second series of a timing panel; grey marks synthetic or fitted references
-PAGE_WIDTH, GUTTER = 7.16, .07
-EXPERIMENT_WIDTH, EXPERIMENT_HEIGHT = 2.30, 1.82
+PAGE_WIDTH, GUTTER = 6.80, .07  # IEEEtaes text width
+EXPERIMENT_WIDTH, EXPERIMENT_HEIGHT = 2.22, 1.82
 
 
 def style():
@@ -245,11 +245,11 @@ def influence(out):
 
 
 def cases(out):
-    """Strict-unseen windows at the quartiles of the gain in the airborne stale decile: plan view of each forecast."""
+    """Turning strict-unseen windows at the quartiles of the gain over the IMM: plan view of each forecast."""
     data = np.load(RESULTS / "figure_cases.npz")
     history, ref = data["history_m"], data["reference_m"]
-    paths = (("LSTM, isotropic", ISO, data["iso_m"]), ("LSTM, MERIT", MERIT, data["merit_m"]))
-    height, left, bottom, top = 1.12, .44, .35, .05
+    paths = (("IMM", CROSS, data["imm_m"]), ("LSTM, isotropic", ISO, data["iso_m"]), ("LSTM, MERIT", MERIT, data["merit_m"]))
+    height, left, bottom, top = 1.80, .44, .35, .05
     fig = plt.figure(figsize=(PAGE_WIDTH, height))
     panel = (PAGE_WIDTH - 2 * GUTTER) / 3
     size = (panel - left - .08, height - bottom - top)
@@ -269,7 +269,7 @@ def cases(out):
         half = max((hi - lo)[0] / 2, (hi - lo)[1] / 2 * size[0] / size[1]) * 1.08
         ax.set_xlim(mid[0] - half, mid[0] + half)
         ax.set_ylim(mid[1] - half * size[1] / size[0], mid[1] + half * size[1] / size[0])
-        ax.yaxis.set_major_locator(matplotlib.ticker.MaxNLocator(nbins=3))
+        ax.yaxis.set_major_locator(matplotlib.ticker.MaxNLocator(nbins=4))
         ax.set_xlabel("Along heading (km)"); ax.set_ylabel("Across (km)")
     save_legend(ax.get_legend_handles_labels()[0], out, "fig_cases")
     save_panels(fig, out, "fig_cases", panel)

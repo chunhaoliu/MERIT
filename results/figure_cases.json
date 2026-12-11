@@ -1,15 +1,15 @@
 {
   "seed": 42,
-  "selection": "strict-unseen stale-decile cases fixed by the manuscript figure protocol; lower quartile, median and upper quartile",
-  "candidate_windows": 29,
-  "median_gain_m": 31.63940825733733,
+  "selection": "strict-unseen moving windows whose reference turns by at least 45 deg; lower quartile, median and upper quartile of ADE(IMM) - ADE(MERIT LSTM, seed 42)",
+  "candidate_windows": 276,
+  "median_gain_m": 63.4802106,
   "coordinates": "recentered at each forecast origin; aircraft identifiers and original offsets omitted",
-  "panels": "Displayed-position age over the 60 s history (right axis) and displacement error over the 30 s forecast (left axis).",
+  "panels": "Plan view in km, last 20 s of the displayed history and the 30-s forecasts of the IMM and the isotropic and MERIT LSTMs.",
   "age_sequences": "changed_position_age_s: three 60-step histories, in the same order as the released cases; mean_age_s equals each row mean.",
   "privacy": "Only origin-relative coordinates, derived errors and ages are retained; source dates, timestamps and aircraft identifiers are omitted.",
   "window_indices": [
-    1211,
-    9363,
-    5
+    5790,
+    6180,
+    9393
   ]
 }

@@ -192,14 +192,14 @@ class DataAndStatistics(unittest.TestCase):
         cases = ROOT / "results/figure_cases.npz"
         self.assertEqual(hashlib.sha256(cases.read_bytes()).hexdigest(), provenance["figure_cases_sha256"])
         with np.load(cases) as z:
-            self.assertEqual(set(z.files), {"history_m", "reference_m", "iso_m", "merit_m", "mean_age_s",
-                                            "iso_ade_m", "merit_ade_m", "changed_position_age_s"})
+            self.assertEqual(set(z.files), {"history_m", "reference_m", "imm_m", "iso_m", "merit_m", "mean_age_s", "turn_deg",
+                                            "imm_ade_m", "iso_ade_m", "merit_ade_m", "changed_position_age_s"})
             ages = z["changed_position_age_s"]
             self.assertEqual(ages.shape, (3, 60))
             self.assertTrue(np.isfinite(ages).all() and (ages >= 0).all())
             np.testing.assert_array_equal(ages.mean(1), z["mean_age_s"])
             np.testing.assert_array_equal(z["history_m"][:, -1], np.zeros((3, 2)))
-            for group in ("iso", "merit"):
+            for group in ("imm", "iso", "merit"):
                 ade = np.linalg.norm(z[group + "_m"] - z["reference_m"], axis=-1).mean(1)
                 np.testing.assert_allclose(ade, z[group + "_ade_m"], rtol=0, atol=1e-12)
 
@@ -221,7 +221,7 @@ class DataAndStatistics(unittest.TestCase):
 
     def test_all_printed_cells(self):
         expected = json.loads((ROOT / "results/paper_tables.json").read_text(encoding="utf-8"))
-        self.assertEqual(sum(len(cells) for rows in expected.values() for cells in rows.values()), 501)
+        self.assertEqual(sum(len(cells) for rows in expected.values() for cells in rows.values()), 504)
         expected["IV"]["KF-CV (report times) q=32 r=60"] = ["200.5", "474.4", "--", "184.0", "446.4", "--"]
         expected["V"]["KF-CV (report times) q=0.125 r=15"] = ["178.6", "317.5", "716", "--"]
         expected["IV"]["IMM"] = ["141.6", "361.1", "--", "137.1", "358.3", "--"]
@@ -297,6 +297,12 @@ class DataAndStatistics(unittest.TestCase):
             "KAGC moving ADE, dlinear": ["639.1", "596.9"],
             "KAGC moving ADE, trajairnet": ["1430.5", "1598.4"],
             "KBTP strict moving, turn 15 to 45 deg, MERIT vs IMM": ["151.1", "130.8", "-13.4", "-23.8", "-4.2"],
+            "MERIT LSTM vs CV, KBTP": ["-47.2", "-51.2", "-42.6", "-55.0", "-56.1", "-53.6"],
+            "MERIT LSTM vs KF-CV, KBTP": ["-39.9", "-43.4", "-36.4", "-47.1", "-48.5", "-45.3"],
+            "MERIT LSTM vs IMM, KBTP": ["-14.8", "-20.2", "-9.6", "-29.1", "-31.0", "-26.3"],
+            "MERIT LSTM vs CV, KAGC": ["-60.1", "-67.5", "-52.6", "-65.7", "-71.6", "-60.6"],
+            "MERIT LSTM vs KF-CV, KAGC": ["+18.1", "+0.6", "+36.8", "+6.5", "-10.3", "+21.5"],
+            "MERIT LSTM vs IMM, KAGC": ["+22.6", "+0.6", "+45.4", "+10.7", "-10.8", "+30.6"],
             "windows": ["246", "258", "31"],
         })
         self.assertEqual(recompute(), expected)
