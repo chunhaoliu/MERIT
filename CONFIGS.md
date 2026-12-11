@@ -1,7 +1,6 @@
 # Protocol and configurations
 
-*MERIT: Characterizing and Replaying the ADS-B Observation Process for Robust Aircraft Trajectory Prediction*,
-submitted to IEEE Transactions on Instrumentation and Measurement.
+*MERIT: Replaying Measured ADS-B Report Timing to Train Robust Aircraft Trajectory Predictors*.
 
 ## Data and references
 
@@ -32,7 +31,7 @@ Strict-unseen applies to trajectory overlap. Aircraft identity may recur. The ex
 preceded the final replay design. Subsequent selections used validation, and later comparisons were fixed
 before their test evaluations. KAGC test data entered no design choice.
 
-## Error measurement, Section III and Tables I-II
+## Error measurement, Section III and Table I
 
 First appearances of changed latitude/longitude, altitude above 1,500 ft, gaps <=10 s, segments with >=40
 updates. Local quadratic fits use half widths 5/10/15 s, at least seven observations, and coverage extending
@@ -118,8 +117,8 @@ Table VI(a) is a five-seed residual-by-timing factorial and Table VI(b) lists th
 The factorial window errors are in `results/factorial_kbtp` and `results/factorial_kagc`; raw-data training at
 KAGC is in `results/kagc_eval_test_raw`. Seeds 0 and 1 of the measured-residual group and all near-zero/no-timing
 seeds were trained later with the same settings in Python 3.12 and PyTorch 2.14; a seed-42 rerun gave a strict
-KBTP ADE of 125.0 m against 125.1 m originally. These seven weights are not bundled. The validation step-length
-distances quoted in Section V-D are in `results/measurement/fidelity.json`.
+KBTP ADE of 125.0 m against 125.1 m originally. These seven weights are not bundled. Validation step-length
+distances are in `results/measurement/fidelity.json`.
 Validation ablations, scale bounds, raw fine-tuning and the KAGC-age sensitivity remain text controls.
 
 Date-disjoint retraining keeps the official training scenes whose tracks match same-aircraft raw reports on a
@@ -167,9 +166,9 @@ procedure above. Reference-smoothing sensitivity uses Savitzky-Golay width 7, or
 Tables IV and V compare each MERIT predictor with its own isotropic counterpart. Saved comparisons in
 the main reports target the direct LSTM, so the other predictors' paired CIs are recomputed from their
 window errors. Table III counts trainable parameters, in millions, at the manuscript's displayed precision.
-Figure 5(c) uses 1,000 day-cluster draws with `RandomState(0)`, shared by the two predictors within each bin
-and advanced across bins; quantile bins have inclusive bounds. The case panels (`--only cases`, no longer in the paper) retain the seed-42 case selection
-and uses the bundled 3x60 displayed-position ages and 3x30 prediction/reference positions; source window
+Figure 5(d) uses 1,000 day-cluster draws with `RandomState(0)`, shared by the two predictors within each bin
+and advanced across bins; quantile bins have inclusive bounds. The case panels (`--only cases`, Figure 6) use seed 42
+and the rule in `results/figure_cases.json`; source window
 indices, timestamps, dates and aircraft identifiers are omitted.
 
 

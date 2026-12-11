@@ -1,8 +1,8 @@
-# MERIT: Characterizing and Replaying the ADS-B Observation Process for Robust Aircraft Trajectory Prediction
+# MERIT: Replaying Measured ADS-B Report Timing to Train Robust Aircraft Trajectory Predictors
 
 Code, checkpoints and evaluation outputs for
 
-> C. Liu, P. Wu, F. Huang, G. Pan, and J. H. Park, *MERIT: Characterizing and Replaying the ADS-B Observation Process for Robust Aircraft Trajectory Prediction*, submitted to IEEE Transactions on Instrumentation and Measurement.
+> C. Liu, P. Wu, F. Huang, G. Pan, and J. H. Park, *MERIT: Replaying Measured ADS-B Report Timing to Train Robust Aircraft Trajectory Predictors*, manuscript.
 
 This core reproduction contains processed-data construction, measurement of ADS-B residuals and report ages,
 the measured-error replay generator, ten predictors and their controls, training and raw-replay evaluation,
@@ -50,10 +50,9 @@ python scripts/draw_figures.py --output outputs/figures
 `reproduce_tables.py` exits with status 0 when every printed cell agrees. The optional bootstrap regenerates
 all paired prediction CIs from seed-averaged window errors, including intervals otherwise read from saved reports. Table I uses the frozen measurement summaries
 and measurement bootstrap outputs. Raw-log measurement, including its day bootstrap, has a separate entry point.
-Table II recomputes the uncertainty budget from the day bootstrap, half-window and recovery results.
-Table III checks trainable parameter counts. Tables IV and V pair isotropic and MERIT training for ten predictors,
+Group `II` of the script recomputes the measurement uncertainty quoted in Section III-D; the paper's Table II lists the data. Table III checks trainable parameter counts. Tables IV and V pair isotropic and MERIT training for ten predictors,
 with a separate relative-change CI for each predictor and subset; Table V also reports P95. Table VI contains
-seven residual/timing combinations and six alternative remedies.
+seven residual/timing combinations and eight alternative remedies.
 All printed values use direct one-step rounding of the full-precision results. The JSON results retain full precision.
 
 ### Preparing source data
@@ -125,7 +124,7 @@ The other controls are selected by their `group`, `row` and `seed` in `checkpoin
 
 The PDF panels reproduce Figures 2, 3, 5 and 6; the range panel `fig_influence_a` is supplementary.
 Figure 2 shows KBTP residual structure and displayed-position ages at the two sites. Figure 3 shows residual
-influence by range and speed and the per-aircraft timing spread. Figure 5 shows KBTP horizon errors, KBTP errors by turn
+spread by speed and the per-aircraft timing spread. Figure 5 shows KBTP horizon errors, KBTP errors by turn
 of the reference path, the KAGC window-error tail and the gain by history age. Figure 6 shows three forecast cases in turns, chosen by the rule in `results/figure_cases.json`. Drawing uses only bundled statistics and window errors.
 
 ## Third-party implementation
