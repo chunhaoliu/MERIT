@@ -154,6 +154,10 @@ Report-time realignment (`scripts/evaluate.py --realign`) places each changed po
 the 1-Hz grid, and extends the history at the velocity of the last two reports (interval floored at 0.5 s). It uses the
 released checkpoints without retraining; the test errors are in `results/realign/`.
 
+Moving windows have a mean displayed-path speed of at least 15 m/s over the 60-s history. The split was defined after the
+test evaluation. `results/motion/` holds the speed and the 30-s reference turn of every test window, and the report timing
+of the moving training windows.
+
 ADE/FDE are horizontal Euclidean distances in meters. Means and sample SDs are over seeds. P95 first averages
 each window's errors across seeds, then takes the 95th percentile of window ADE. Relative-change CIs use
 2,000 day-cluster resamples, seed 0. P95 relative-change CIs resample days in the same way (`compare_p95`). Wilcoxon uses paired, seed-averaged window errors, without multiplicity

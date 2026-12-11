@@ -186,6 +186,50 @@ def realigned(site):
         return {name: z[name] for name in ("iso", "merit")}
 
 
+def motion(site):
+    """Moving windows (mean displayed-path speed of at least 15 m/s) and the reference turn in degrees."""
+    with np.load(ROOT / f"results/motion/{site}_test.npz") as z:
+        return z["history_speed_mps"] >= 15, z["reference_turn_deg"]
+
+
+def motion_results():
+    from merit.statistics import compare, compare_p95
+    out = {}
+
+    def add(label, target, baseline, day, mask):
+        out[label] = [q(baseline[mask].mean()), q(target[mask].mean())] + change_cells(compare(target, baseline, day, mask))
+
+    moving, turn = motion("kbtp")
+    e, day, strict = errors("factorial_kbtp")
+    merit, (_, imm) = e["merit direct"], imm_tracker("kbtp")
+    add("KBTP strict moving, MERIT vs isotropic", merit, e["iso direct"], day, strict & moving)
+    add("KBTP strict, MERIT vs matched isotropic", merit, e["matched direct"], day, strict)
+    add("KBTP strict, matched isotropic vs IMM", e["matched direct"], imm, day, strict)
+    add("KBTP strict moving, turn >= 45 deg, MERIT vs IMM", merit, imm, day, strict & moving & (turn >= 45))
+    add("KBTP strict moving, turn < 15 deg, MERIT vs IMM", merit, imm, day, strict & moving & (turn < 15))
+    for label, x in (("MERIT", merit), ("IMM", imm)):
+        windows = x[strict].mean(1)
+        out[f"KBTP strict median and P95, {label}"] = [q(np.median(windows)), q(np.percentile(windows, 95), 0)]
+    moving, _ = motion("kagc")
+    e, day, _ = errors("factorial_kagc")
+    merit, (_, imm) = e["merit direct"], imm_tracker("kagc")
+    add("KAGC, MERIT vs matched isotropic", merit, e["matched direct"], day, np.ones(len(day), bool))
+    add("KAGC slow, MERIT vs isotropic", merit, e["iso direct"], day, ~moving)
+    for label, name in (("isotropic", "iso"), ("matched isotropic", "matched"), ("near-zero + ages", "near0"),
+                        ("matched isotropic + ages", "matchedage")):
+        add(f"KAGC moving, MERIT vs {label}", merit, e[name + " direct"], day, moving)
+    add("KAGC moving, MERIT vs IMM", merit, imm, day, moving)
+    add("KAGC moving, age input vs MERIT", errors("kagc_eval_test_mb")[0]["merit_age direct"], merit, day, moving)
+    c = compare_p95(merit[moving], e["iso direct"][moving], day[moving])
+    out["KAGC moving, P95"] = [q(c["p95"][1], 0), q(c["p95"][0], 0)] + change_cells(c)
+    for display in PREDICTORS:
+        study, source = source_for(display, "kagc")
+        e, day, _ = errors(study)
+        out[f"KAGC moving, {display}"] = change_cells(compare(e[f"merit {source}"], e[f"iso {source}"], day, moving))
+    out["windows"] = [str(int(v)) for v in (moving.sum(), (~moving).sum(), len(np.unique(day[moving])))]
+    return out
+
+
 def main_table(site, bootstrap=False):
     out = {}
     for display in PREDICTORS:
@@ -410,7 +454,8 @@ def text_results():
 
 def recompute(bootstrap=False):
     return {"I": measurement(), "II": uncertainty_budget(), "III": predictor_parameters(), "IV": main_table("kbtp", bootstrap),
-            "V": main_table("kagc", bootstrap), "VI": components(), "CI": confidence_intervals(bootstrap), "Text": text_results()}
+            "V": main_table("kagc", bootstrap), "VI": components(), "CI": confidence_intervals(bootstrap),
+            "Text": {**text_results(), **motion_results()}}
 
 
 def main():

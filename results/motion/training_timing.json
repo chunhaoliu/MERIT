@@ -1,0 +1,5 @@
+{
+ "note": "Causal replay of the training periods, windows with a mean displayed-path speed of at least 15 m/s",
+ "kbtp": {"windows": 29583, "repeat_pct": 20.7, "median_age_s": 0.58},
+ "kagc": {"windows": 622, "repeat_pct": 92.6, "median_age_s": 7.68}
+}

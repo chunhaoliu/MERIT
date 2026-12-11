@@ -244,6 +244,35 @@ class DataAndStatistics(unittest.TestCase):
             "report-time KF KAGC": ["+18.1", "+0.6", "+36.8"],
             "P95 report-time KF": ["-2.8", "-24.9", "+27.5"],
         })
+        expected["Text"].update({
+            "KBTP strict moving, MERIT vs isotropic": ["139.6", "122.9", "-11.9", "-14.5", "-9.5"],
+            "KBTP strict, MERIT vs matched isotropic": ["131.2", "120.6", "-8.1", "-10.7", "-5.8"],
+            "KBTP strict, matched isotropic vs IMM": ["141.6", "131.2", "-7.4", "-12.1", "-2.1"],
+            "KBTP strict moving, turn >= 45 deg, MERIT vs IMM": ["227.5", "163.6", "-28.1", "-35.5", "-19.7"],
+            "KBTP strict moving, turn < 15 deg, MERIT vs IMM": ["88.9", "93.6", "+5.3", "-9.3", "+21.3"],
+            "KBTP strict median and P95, MERIT": ["90.4", "326"],
+            "KBTP strict median and P95, IMM": ["84.2", "435"],
+            "KAGC, MERIT vs matched isotropic": ["257.4", "210.9", "-18.1", "-26.5", "-6.8"],
+            "KAGC slow, MERIT vs isotropic": ["45.0", "66.8", "+48.3", "+10.1", "+95.7"],
+            "KAGC moving, MERIT vs isotropic": ["472.3", "362.0", "-23.4", "-30.1", "-18.7"],
+            "KAGC moving, MERIT vs matched isotropic": ["483.5", "362.0", "-25.1", "-31.5", "-19.9"],
+            "KAGC moving, MERIT vs near-zero + ages": ["382.8", "362.0", "-5.4", "-7.1", "-3.0"],
+            "KAGC moving, MERIT vs matched isotropic + ages": ["359.2", "362.0", "+0.8", "-2.6", "+2.7"],
+            "KAGC moving, MERIT vs IMM": ["326.9", "362.0", "+10.7", "-10.8", "+30.6"],
+            "KAGC moving, age input vs MERIT": ["362.0", "310.2", "-14.3", "-19.1", "-6.7"],
+            "KAGC moving, P95": ["1251", "911", "-27.2", "-35.5", "-15.3"],
+            "KAGC moving, direct": ["-23.4", "-30.1", "-18.7"],
+            "KAGC moving, projection": ["-17.7", "-23.8", "-12.9"],
+            "KAGC moving, gate_analytic": ["-20.5", "-26.3", "-14.2"],
+            "KAGC moving, seq2seq": ["-29.8", "-34.1", "-24.6"],
+            "KAGC moving, wtftp": ["-8.7", "-11.1", "-6.5"],
+            "KAGC moving, transformer": ["-10.6", "-15.8", "-4.2"],
+            "KAGC moving, itransformer": ["-12.8", "-18.4", "-9.1"],
+            "KAGC moving, patchtst": ["-39.9", "-46.6", "-35.1"],
+            "KAGC moving, dlinear": ["-6.6", "-9.9", "-2.6"],
+            "KAGC moving, trajairnet": ["+11.7", "+9.5", "+16.4"],
+            "windows": ["246", "258", "31"],
+        })
         self.assertEqual(recompute(), expected)
         self.assertEqual(recompute(bootstrap=True), expected)
 
