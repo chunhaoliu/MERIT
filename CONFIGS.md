@@ -63,7 +63,7 @@ Adam, batch 256, cosine decay, patience 5, FP32, TF32 disabled, seeds 42/123/456
 the mean validation forecast-state loss across replay levels sigma=0/25/50/100. MERIT applies its observation
 model at these same levels, yielding k=0/0.5/1/2. The recurrent learned gate additionally receives position
 reconstruction MSE and a SmoothL1 analytic blend-target loss during training. Forecast loss weights position
-channels by 2 and adds 0.5 times endpoint position MSE. TrajAirNet training uses its own RMSE plus latent-summed
+channels by 2 and adds 0.5 times endpoint position MSE. WTFTP trains on its official wavelet-coefficient loss only. TrajAirNet training uses its own RMSE plus latent-summed
 KL objective, while checkpoint selection uses the shared validation forecast loss.
 
 | Predictor | Configuration | Learning rate / epoch budget |

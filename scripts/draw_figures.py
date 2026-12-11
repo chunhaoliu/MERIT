@@ -131,7 +131,7 @@ def error_structure(out):
     for a, color, line, label in ((age, BLUE, "-", "KBTP"), (kagc, GREY, DASHDOT, "KAGC")):
         x = np.sort(a)
         ax.plot(x, np.arange(1, len(x) + 1) / len(x), color=color, linestyle=line, linewidth=1.1, label=label)
-    ax.set_xscale("log"); ax.set_xlim(.05, 100); ax.set_ylim(0, 1.03); ax.set_xlabel("Displayed-position age (s)")
+    ax.set_xscale("log"); ax.set_xlim(.05, 100); ax.set_ylim(0, 1.03); ax.set_xlabel("Report age (s)")
     ax.set_xticks([.1, 1, 10], labels=["0.1", "1", "10"])
     ax.xaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
     ax.set_ylabel("Cumulative fraction")
@@ -196,7 +196,7 @@ def results(out):
         centers.append(np.median(s[m])); counts.append(m.sum())
         gains.append(100 * (1 - get("merit direct").mean(1)[m].mean() / get("iso direct").mean(1)[m].mean()))
     ax.plot(centers, gains, color="black", linewidth=1.0, marker="o", markersize=3.4, **OPEN)
-    ax.set_xscale("log"); ax.set_xlabel("Mean position age (s)"); ax.set_ylabel("ADE reduction (%)")
+    ax.set_xscale("log"); ax.set_xlabel("Mean report age (s)"); ax.set_ylabel("ADE reduction (%)")
     ax.set_xticks([.5, 1, 2, 4]); ax.set_xticklabels(["0.5", "1", "2", "4"]); ax.xaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
     ax.set_ylim(0, 25)
     save_panels(fig, out, "fig_results", width)

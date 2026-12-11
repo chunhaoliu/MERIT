@@ -91,6 +91,8 @@ def main():
             optimizer.zero_grad(set_to_none=True)
             if a.row == "trajairnet":
                 loss = model.training_loss(observed, target)
+            elif a.row == "wtftp":  # official loss: wavelet coefficients of the full 90-step window
+                loss = model(observed, batch)[1]
             else:
                 prediction, auxiliary = model(observed, clean)
                 loss = forecast_loss(prediction, target) + auxiliary
