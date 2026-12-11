@@ -207,6 +207,7 @@ def motion_results():
     add("KBTP strict, matched isotropic vs IMM", e["matched direct"], imm, day, strict)
     add("KBTP strict moving, turn >= 45 deg, MERIT vs IMM", merit, imm, day, strict & moving & (turn >= 45))
     add("KBTP strict moving, turn < 15 deg, MERIT vs IMM", merit, imm, day, strict & moving & (turn < 15))
+    add("KBTP strict moving, turn 15 to 45 deg, MERIT vs IMM", merit, imm, day, strict & moving & (turn >= 15) & (turn < 45))
     for label, x in (("MERIT", merit), ("IMM", imm)):
         windows = x[strict].mean(1)
         out[f"KBTP strict median and P95, {label}"] = [q(np.median(windows)), q(np.percentile(windows, 95), 0)]
@@ -225,8 +226,37 @@ def motion_results():
     for display in PREDICTORS:
         study, source = source_for(display, "kagc")
         e, day, _ = errors(study)
+        out[f"KAGC moving ADE, {display}"] = [q(e[f"{g} {source}"][moving].mean()) for g in ("iso", "merit")]
         out[f"KAGC moving, {display}"] = change_cells(compare(e[f"merit {source}"], e[f"iso {source}"], day, moving))
     out["windows"] = [str(int(v)) for v in (moving.sum(), (~moving).sum(), len(np.unique(day[moving])))]
+    return out
+
+
+REMEDIES = (("Isotropic", "factorial", "iso direct"), ("Near-zero", "factorial", "near0none direct"), ("Matched isotropic", "factorial", "matched direct"),
+            ("Measured", "factorial", "measured direct"), ("Near-zero + ages", "factorial", "near0 direct"),
+            ("Matched isotropic + ages", "factorial", "matchedage direct"), ("Measured + ages (MERIT)", "factorial", "merit direct"),
+            ("Raw-data training", "raw", "raw direct"), ("Near-zero + Bernoulli repeats", "heur", "heur direct"),
+            ("Isotropic + Kalman front end", "mb", "ftp_iso direct"), ("MERIT + Kalman front end", "mb", "ftp_merit direct"),
+            ("Matched isotropic + ages + age input", "mb", "iso_stale_age direct"), ("MERIT + age input", "mb", "merit_age direct"),
+            ("Isotropic + realignment", "realign", "iso"), ("MERIT + realignment", "realign", "merit"))
+STUDIES = {"factorial": ("factorial_kbtp", "factorial_kagc"), "raw": ("raw_eval_test_final", "kagc_eval_test_raw"),
+           "heur": ("raw_eval_test_heur", "kagc_eval_test"), "mb": ("raw_eval_test_mb", "kagc_eval_test_mb"),
+           "realign": ("raw_eval_test_final", "kagc_eval_test")}
+
+
+def relative_to_merit():
+    """ADE of each observation model and remedy, with its change relative to MERIT: KBTP strict, KAGC, KAGC moving."""
+    from merit.statistics import compare
+    out = {}
+    for label, family, name in REMEDIES:
+        cells = []
+        for site, study in zip(("kbtp", "kagc"), STUDIES[family]):
+            e, day, strict = errors(study)
+            x = realigned(site)[name] if family == "realign" else e[name]
+            masks = (strict,) if site == "kbtp" else (np.ones(len(day), bool), motion(site)[0])
+            for mask in masks:
+                cells += [q(x[mask].mean())] + change_cells(compare(x, e["merit direct"], day, mask))
+        out[f"relative to MERIT, {label}"] = cells
     return out
 
 
@@ -455,7 +485,7 @@ def text_results():
 def recompute(bootstrap=False):
     return {"I": measurement(), "II": uncertainty_budget(), "III": predictor_parameters(), "IV": main_table("kbtp", bootstrap),
             "V": main_table("kagc", bootstrap), "VI": components(), "CI": confidence_intervals(bootstrap),
-            "Text": {**text_results(), **motion_results()}}
+            "Text": {**text_results(), **motion_results(), **relative_to_merit()}}
 
 
 def main():

@@ -125,8 +125,8 @@ The other controls are selected by their `group`, `row` and `seed` in `checkpoin
 
 The PDF panels reproduce Figures 2, 3, 5 and 6; the range panel `fig_influence_a` is supplementary.
 Figure 2 shows KBTP residual structure and displayed-position ages at the two sites. Figure 3 shows residual
-influence by range and speed and the per-aircraft timing spread. Figure 5 shows KBTP horizon errors, the KAGC window-error tail and age-dependent
-gains with 95% day-cluster bootstrap bars. Drawing uses only bundled statistics and window errors.
+influence by range and speed and the per-aircraft timing spread. Figure 5 shows KBTP horizon errors, KBTP errors by turn
+of the reference path, the KAGC window-error tail and the gain by history age. Figure 6 shows three forecast cases. Drawing uses only bundled statistics and window errors.
 
 ## Third-party implementation
 
