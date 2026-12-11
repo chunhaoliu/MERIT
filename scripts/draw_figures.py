@@ -111,8 +111,7 @@ def error_structure(out):
     ax.set_yticks([1e-4, 1e-2, 1, 1e2])
     ax.yaxis.set_minor_locator(matplotlib.ticker.NullLocator())
     ax.yaxis.set_major_formatter(matplotlib.ticker.LogFormatterMathtext(base=10))
-    ax.get_xticklabels()[0].set_ha("left")
-    ax.get_xticklabels()[-1].set_ha("right")
+    ax.set_xticks([-80, -40, 0, 40, 80])
     ax.legend(loc="upper left")
     ax = axes[1]
     lags = [1, 2, 3, 5, 10]
@@ -133,11 +132,10 @@ def error_structure(out):
         x = np.sort(a)
         ax.plot(x, np.arange(1, len(x) + 1) / len(x), color=color, linestyle=line, linewidth=1.1, label=label)
     ax.set_xscale("log"); ax.set_xlim(.05, 100); ax.set_ylim(0, 1.03); ax.set_xlabel("Displayed-position age (s)")
-    ax.set_xticks([.1, 1, 10, 100], labels=["0.1", "1", "10", "100"])
+    ax.set_xticks([.1, 1, 10], labels=["0.1", "1", "10"])
     ax.xaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
     ax.set_ylabel("Cumulative fraction")
-    ax.get_xticklabels()[-1].set_ha("right")
-    ax.legend(loc="lower right", handlelength=2)
+    ax.text(.4, .62, "KBTP", ha="right"); ax.text(16, .46, "KAGC")
     save_panels(fig, out, "fig_error")
     print("error c medians", np.median(age), np.median(kagc))
 
@@ -227,8 +225,7 @@ def influence(out):
         if letter == "a":
             ax.set_xticks([0, 5, 10, 15, 20])
         else:
-            ax.set_xticks([20, 40, 60, 80, 100]); ax.get_xticklabels()[-1].set_ha("right")
-        ax.get_xticklabels()[0].set_ha("left")
+            ax.set_xticks([30, 40, 50, 60, 70, 80, 90])
         ax.legend(loc="upper left", ncol=2 if letter == "a" else 3, columnspacing=.7, handlelength=1.5, handletextpad=.35)
         save(fig, out, f"fig_influence_{letter}")
         plt.close(fig)
@@ -242,7 +239,7 @@ def influence(out):
     ax.hist(spread[spread < split], bins=bins, color=LIGHT_GREY, edgecolor="black", linewidth=.5, label=f"Below {split:.2f} s ({np.sum(spread < split)} aircraft)")
     ax.hist(spread[spread >= split], bins=bins, color=LIGHT_BLUE, edgecolor="black", linewidth=.5, label=f"Above {split:.2f} s ({np.sum(spread >= split)} aircraft)")
     ax.axvline(split, color="black", linestyle=":", linewidth=.9)
-    ax.grid(False, axis="x"); ax.set_xlim(.04, .28); ax.set_xlabel(r"Per-aircraft timing spread, MAD$(e_\parallel/v)$ (s)"); ax.set_ylabel("Aircraft")
+    ax.grid(False, axis="x"); ax.set_yticks([0, 10, 20, 30, 40]); ax.set_ylim(0, 42); ax.set_xlim(.04, .28); ax.set_xlabel(r"Per-aircraft timing spread, MAD$(e_\parallel/v)$ (s)"); ax.set_ylabel("Aircraft")
     ax.legend(loc="upper right")
     save(fig, out, "fig_influence_c")
     plt.close(fig)
@@ -262,19 +259,22 @@ def cases(out):
         # Turn the final 10-s displacement to the right; both axes keep one scale.
         d = history[i, -1] - history[i, -11]; u = d / np.linalg.norm(d)
         turn = np.array([[u[0], -u[1]], [u[1], u[0]]]) / 1e3
-        shown = [history[i, -21:] @ turn, ref[i] @ turn]
+        shown, ades = [history[i, -21:] @ turn, ref[i] @ turn], []
         ax.plot(*shown[0].T, color="black", linewidth=.6, marker="o", markersize=2.4,
                 markerfacecolor="white", markeredgewidth=.6, label="Displayed history")
         ax.plot(*shown[1].T, color="black", linewidth=1.3, label="Reference")
         for label, first, path in paths:
             shown.append(path[i] @ turn)
             ax.plot(*shown[-1].T, label=label, markevery=(first, 10), **METHODS[label])
-            print(f"case {chr(97 + i)} {label}: ADE {np.linalg.norm(path[i] - ref[i], axis=-1).mean():.1f} m")
+            ades.append(np.linalg.norm(path[i] - ref[i], axis=-1).mean())
         both = np.concatenate(shown); lo, hi = both.min(0), both.max(0); mid = (lo + hi) / 2
         half = max((hi - lo)[0] / 2, (hi - lo)[1] / 2 * size[0] / size[1]) * 1.08
         ax.set_xlim(mid[0] - half, mid[0] + half)
         ax.set_ylim(mid[1] - half * size[1] / size[0], mid[1] + half * size[1] / size[0])
         ax.yaxis.set_major_locator(matplotlib.ticker.MaxNLocator(nbins=4))
+        y = .42 if i == 0 else .94
+        for k, line in enumerate(("ADE (m)", *(f"{n}: {v:.0f}" for n, v in zip(("IMM", "Isotropic", "MERIT"), ades)))):
+            ax.text(.04, y - .095 * k, line, transform=ax.transAxes, va="top", fontsize=8)
         ax.set_xlabel("Along heading (km)"); ax.set_ylabel("Across (km)")
     save_legend(ax.get_legend_handles_labels()[0], out, "fig_cases")
     save_panels(fig, out, "fig_cases", panel)
